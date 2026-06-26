@@ -1,0 +1,276 @@
+.pc-card-wrapper {
+  --pointer-x: 50%;
+  --pointer-y: 50%;
+  --pointer-from-center: 0;
+  --rotate-x: 0deg;
+  --rotate-y: 0deg;
+  --background-x: 50%;
+  --background-y: 50%;
+  --card-radius: clamp(24px, 4vw, 36px);
+
+  position: relative;
+  width: min(100%, 520px);
+  perspective: 650px;
+  transform: translate3d(0, 0, 0.1px);
+  touch-action: none;
+}
+
+.pc-behind {
+  position: absolute;
+  inset: 8%;
+  z-index: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background: radial-gradient(
+    circle at var(--pointer-x) var(--pointer-y),
+    var(--behind-glow-color) 0%,
+    transparent var(--behind-glow-size)
+  );
+  filter: blur(52px) saturate(1.1);
+  opacity: 0;
+  transition: opacity 220ms ease;
+}
+
+.pc-card-wrapper:hover .pc-behind,
+.pc-card-wrapper:focus-within .pc-behind {
+  opacity: 0.72;
+}
+
+.pc-card-shell {
+  position: relative;
+  z-index: 1;
+}
+
+.pc-card {
+  position: relative;
+  display: grid;
+  aspect-ratio: 0.78;
+  min-height: min(680px, 76svh);
+  overflow: hidden;
+  border: 1px solid rgba(215, 226, 234, 0.22);
+  border-radius: var(--card-radius);
+  background: rgba(7, 8, 7, 0.9);
+  box-shadow:
+    rgba(0, 0, 0, 0.52) calc((var(--pointer-x) - 50%) * 0.12) calc((var(--pointer-y) - 50%) * 0.16) 32px -10px,
+    inset 0 1px 0 rgba(244, 241, 234, 0.12);
+  transform: translateZ(0) rotateX(0deg) rotateY(0deg);
+  transition:
+    transform 260ms ease,
+    border-color 220ms ease,
+    box-shadow 220ms ease;
+  backface-visibility: hidden;
+}
+
+.pc-card-shell.active .pc-card {
+  border-color: rgba(132, 216, 197, 0.38);
+  transform: translateZ(0) rotateX(var(--rotate-y)) rotateY(var(--rotate-x));
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.pc-inside,
+.pc-shine,
+.pc-glare,
+.pc-content {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.pc-inside {
+  overflow: hidden;
+  background:
+    var(--inner-gradient),
+    linear-gradient(180deg, rgba(7, 8, 7, 0.08), rgba(7, 8, 7, 0.66));
+}
+
+.pc-shine {
+  z-index: 3;
+  opacity: calc(0.2 + var(--pointer-from-center) * 0.55);
+  background:
+    repeating-linear-gradient(
+      -35deg,
+      rgba(132, 216, 197, 0.0) 0%,
+      rgba(132, 216, 197, 0.16) 7%,
+      rgba(215, 226, 234, 0.12) 10%,
+      rgba(244, 148, 180, 0.11) 14%,
+      rgba(132, 216, 197, 0.0) 22%
+    ),
+    radial-gradient(circle at var(--pointer-x) var(--pointer-y), rgba(255, 255, 255, 0.28), transparent 32%);
+  mix-blend-mode: screen;
+  filter: blur(0.2px) saturate(1.15);
+  pointer-events: none;
+  transition: opacity 220ms ease;
+}
+
+.pc-glare {
+  z-index: 4;
+  background: radial-gradient(
+    circle at var(--pointer-x) var(--pointer-y),
+    rgba(255, 255, 255, 0.22) 0%,
+    rgba(132, 216, 197, 0.08) 18%,
+    transparent 48%
+  );
+  mix-blend-mode: overlay;
+  opacity: 0.65;
+  pointer-events: none;
+}
+
+.pc-avatar-content {
+  z-index: 1;
+}
+
+.pc-avatar-content .avatar {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.78;
+  filter: saturate(0.76) contrast(1.08) brightness(0.78);
+  transform:
+    translateX(calc((var(--pointer-x) - 50%) * -0.05))
+    translateY(calc((var(--pointer-y) - 50%) * -0.04))
+    scale(1.04);
+  transition:
+    transform 180ms ease,
+    filter 220ms ease,
+    opacity 220ms ease;
+}
+
+.pc-card-shell.active .avatar {
+  opacity: 0.9;
+  filter: saturate(0.95) contrast(1.1) brightness(0.88);
+}
+
+.pc-avatar-content::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(7, 8, 7, 0.14), transparent 34%, rgba(7, 8, 7, 0.82)),
+    linear-gradient(90deg, rgba(7, 8, 7, 0.68), transparent 64%);
+}
+
+.pc-content:not(.pc-avatar-content) {
+  z-index: 5;
+  pointer-events: none;
+}
+
+.pc-details {
+  position: absolute;
+  top: clamp(30px, 6vw, 52px);
+  right: clamp(22px, 4vw, 34px);
+  left: clamp(22px, 4vw, 34px);
+  text-align: left;
+}
+
+.pc-details h3 {
+  margin: 0;
+  color: var(--text);
+  font-size: clamp(2.1rem, 5vw, 4.6rem);
+  font-weight: 800;
+  line-height: 0.95;
+}
+
+.pc-details p {
+  margin: 12px 0 0;
+  color: rgba(222, 219, 200, 0.74);
+  font-size: clamp(0.9rem, 1.5vw, 1.08rem);
+  font-weight: 800;
+}
+
+.pc-user-info {
+  position: absolute;
+  right: clamp(16px, 3vw, 24px);
+  bottom: clamp(16px, 3vw, 24px);
+  left: clamp(16px, 3vw, 24px);
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid rgba(244, 241, 234, 0.16);
+  border-radius: calc(var(--card-radius) - 10px);
+  background: rgba(7, 8, 7, 0.46);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+}
+
+.pc-user-details {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.pc-mini-avatar {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 auto;
+  overflow: hidden;
+  border: 1px solid rgba(244, 241, 234, 0.16);
+  border-radius: 999px;
+  background: rgba(244, 241, 234, 0.08);
+}
+
+.pc-mini-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.pc-user-text {
+  display: grid;
+  gap: 5px;
+}
+
+.pc-handle {
+  color: rgba(244, 241, 234, 0.92);
+  font-size: 0.88rem;
+  font-weight: 800;
+}
+
+.pc-status {
+  color: rgba(225, 224, 204, 0.58);
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.pc-contact-btn {
+  flex: 0 0 auto;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid rgba(244, 241, 234, 0.18);
+  border-radius: 999px;
+  color: #070807;
+  background: var(--gold);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 900;
+  cursor: pointer;
+  pointer-events: auto;
+  transition:
+    background 160ms ease,
+    transform 160ms ease;
+}
+
+.pc-contact-btn:hover {
+  background: var(--text);
+  transform: translateY(-1px);
+}
+
+@media (max-width: 760px) {
+  .pc-card-wrapper {
+    width: 100%;
+  }
+
+  .pc-card {
+    min-height: 520px;
+  }
+
+  .pc-user-info {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}

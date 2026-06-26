@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Almarai:wght@300;400;700;800&family=Instrument+Serif:ital@1&display=swap"
+      rel="stylesheet"
+    />
+    <meta
+      name="description"
+      content="黄睿擎，视觉设计师个人作品集，包含产品设计、三维包装、电商视觉、KV 物料与 AIGC 创意作品。"
+    />
+    <title>黄睿擎 | 视觉设计师作品集</title>
+  </head>
+  <body>
+    <script>
+      if (window.location.protocol === 'file:') {
+        window.addEventListener('DOMContentLoaded', () => {
+          document.body.innerHTML = `
+            <main style="min-height:100vh;display:grid;place-items:center;margin:0;background:#070807;color:#f4f1ea;font-family:Microsoft YaHei,Arial,sans-serif;">
+              <section style="max-width:680px;padding:48px;border:1px solid rgba(244,241,234,.18);border-radius:8px;background:rgba(244,241,234,.04);">
+                <p style="margin:0 0 18px;color:#84d8c5;font-weight:800;">需要用本地服务预览</p>
+                <h1 style="margin:0 0 20px;font-size:34px;line-height:1.2;">请不要直接双击 index.html</h1>
+                <p style="margin:0 0 28px;color:rgba(244,241,234,.72);line-height:1.8;">这是 React + Vite 项目，源码入口需要通过开发服务器编译后才能显示。请双击项目里的“启动预览.bat”，或在项目目录运行 npm run dev，然后打开 http://127.0.0.1:5173/。</p>
+                <a href="http://127.0.0.1:5173/" style="display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:6px;background:#d9b46b;color:#090908;text-decoration:none;font-weight:800;">打开预览地址</a>
+              </section>
+            </main>
+          `;
+        });
+      }
+    </script>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
