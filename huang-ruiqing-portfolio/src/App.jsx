@@ -1,10 +1,14 @@
 ﻿import Aurora from './Aurora.jsx';
+import { useEffect, useRef, useState } from 'react';
+import { gsap } from 'gsap';
 import BorderGlow from './BorderGlow.jsx';
 import Counter, { SlotText } from './Counter.jsx';
 import ProfileCard from './ProfileCard.jsx';
+import archiveCover from './assets/optimized/封面.webp';
 
 const asset = (file) => `${import.meta.env.BASE_URL}assets/${file}`;
-const projectAssetModules = import.meta.glob('./assets/projects/**/*.{jpg,jpeg,png,webp}', {
+const optimizedAsset = (file) => asset(`optimized/${file}`);
+const projectAssetModules = import.meta.glob('./assets/optimized/projects/**/*.webp', {
   eager: true,
   import: 'default',
   query: '?url',
@@ -18,9 +22,6 @@ const getArchiveImages = (folder) =>
     .sort(sortByFilename)
     .map(([, src]) => src);
 
-const shuffleByPath = (path) =>
-  [...path].reduce((hash, char) => (hash * 31 + char.charCodeAt(0)) % 9973, 7);
-
 const heroVideo =
   'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260405_170732_8a9ccda6-5cff-4628-b164-059c500a2b41.mp4';
 const contactVideo =
@@ -33,9 +34,9 @@ const projectShowcases = [
     title: '包装设计与产品渲染',
     description: '围绕酒类产品瓶型、包装结构、材质细节和商业展示场景，整理成完整的三维包装视觉输出。',
     images: [
-      asset('packaging-1.jpg'),
-      asset('packaging-2.jpg'),
-      asset('packaging-3.jpg'),
+      optimizedAsset('packaging-1.webp'),
+      optimizedAsset('packaging-2.webp'),
+      optimizedAsset('packaging-3.webp'),
     ],
   },
   {
@@ -44,9 +45,9 @@ const projectShowcases = [
     title: '品牌延展与物料视觉',
     description: '将品牌识别延展到海报、KV、画册和线下物料，保持统一的色彩、版式和传播气质。',
     images: [
-      asset('brand-extension-1.png'),
-      asset('brand-extension-2.png'),
-      asset('brand-extension-3.png'),
+      optimizedAsset('brand-extension-1.webp'),
+      optimizedAsset('brand-extension-2.webp'),
+      optimizedAsset('brand-extension-3.webp'),
     ],
   },
   {
@@ -54,7 +55,7 @@ const projectShowcases = [
     category: '电商活动 / KV 物料',
     title: '主KV视觉活动',
     description: '整合活动主视觉，服务更高效的商业转化表达。',
-    images: [asset('kv-1.png'), asset('kv-2.png'), asset('kv-3.png')],
+    images: [optimizedAsset('kv-1.webp'), optimizedAsset('kv-2.webp'), optimizedAsset('kv-3.webp')],
   },
 ];
 
@@ -105,11 +106,254 @@ const stats = [
   { value: null, suffix: 'AI', label: '创意出图' },
 ];
 
-const archiveImages = ['packaging', 'brand-extension', 'kv', 'banner']
-  .flatMap((folder) => getArchiveImages(folder))
-  .sort((a, b) => shuffleByPath(a) - shuffleByPath(b));
+const archiveCategories = [
+  {
+    folder: 'packaging',
+    title: '包装设计',
+    subtitle: '产品渲染 / 结构视觉',
+    tags: ['Product', 'Rendering', 'Material', 'Scene'],
+  },
+  {
+    folder: 'brand-extension',
+    title: '品牌延展',
+    subtitle: '视觉系统 / 物料应用',
+    tags: ['Identity', 'Poster', 'Offline', 'System'],
+  },
+  {
+    folder: 'kv',
+    title: '主KV视觉',
+    subtitle: '活动主视觉 / 商业转化',
+    tags: ['Campaign', 'AIGC', 'Event', 'KV'],
+  },
+  {
+    folder: 'banner',
+    title: '电商视觉',
+    subtitle: 'Banner / 页面物料',
+    tags: ['Banner', 'Page', 'E-commerce', 'Launch'],
+  },
+].map((category) => ({
+  ...category,
+  images: getArchiveImages(category.folder),
+}));
+
+const archiveReservedImages = new Set([archiveCategories[1]?.images[0]].filter(Boolean));
+const archiveUsedImages = new Set();
+const archiveDisplayGroups = archiveCategories
+  .map((category) => {
+    const images = category.images.filter((image) => {
+      if (archiveReservedImages.has(image) || archiveUsedImages.has(image)) return false;
+      archiveUsedImages.add(image);
+      return true;
+    });
+
+    return {
+      folder: category.folder,
+      images,
+    };
+  })
+  .filter((group) => group.images.length > 0);
+const archiveDisplayImages = archiveDisplayGroups.flatMap((group) => group.images);
 
 function App() {
+  const archiveMagicRef = useRef(null);
+  const contactRef = useRef(null);
+  const [loadHeroVideo, setLoadHeroVideo] = useState(false);
+  const [loadContactVideo, setLoadContactVideo] = useState(false);
+
+  useEffect(() => {
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    if (reduceMotion.matches) return undefined;
+
+    let idleId;
+    let timerId;
+    const loadVideo = () => setLoadHeroVideo(true);
+
+    if ('requestIdleCallback' in window) {
+      idleId = window.requestIdleCallback(loadVideo, { timeout: 1200 });
+    } else {
+      timerId = window.setTimeout(loadVideo, 700);
+    }
+
+    return () => {
+      if (idleId) window.cancelIdleCallback(idleId);
+      window.clearTimeout(timerId);
+    };
+  }, []);
+
+  useEffect(() => {
+    const section = contactRef.current;
+    if (!section) return undefined;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        setLoadContactVideo(true);
+        observer.disconnect();
+      },
+      { rootMargin: '900px 0px' },
+    );
+
+    observer.observe(section);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const root = archiveMagicRef.current;
+    if (!root) return undefined;
+
+    const motionQuery = window.matchMedia('(pointer: fine)');
+    if (!motionQuery.matches) return undefined;
+
+    const glowColor = '132, 80, 255';
+    const particlesByCard = new WeakMap();
+
+    const getCard = (target) => target.closest?.('.archive-work-card');
+
+    const clearParticles = (card) => {
+      const particles = particlesByCard.get(card) ?? [];
+      particles.forEach((particle) => {
+        gsap.killTweensOf(particle);
+        gsap.to(particle, {
+          opacity: 0,
+          scale: 0,
+          duration: 0.24,
+          ease: 'power2.out',
+          onComplete: () => particle.remove(),
+        });
+      });
+      particlesByCard.delete(card);
+    };
+
+    const createParticles = (card) => {
+      clearParticles(card);
+      const rect = card.getBoundingClientRect();
+      const particles = Array.from({ length: 6 }, (_, index) => {
+        const particle = document.createElement('span');
+        particle.className = 'archive-magic-particle';
+        particle.style.left = `${Math.random() * rect.width}px`;
+        particle.style.top = `${Math.random() * rect.height}px`;
+        card.appendChild(particle);
+        gsap.fromTo(
+          particle,
+          { opacity: 0, scale: 0 },
+          { opacity: 1, scale: 1, delay: index * 0.035, duration: 0.25, ease: 'back.out(1.7)' },
+        );
+        gsap.to(particle, {
+          x: (Math.random() - 0.5) * 62,
+          y: (Math.random() - 0.5) * 62,
+          opacity: 0.35,
+          duration: 1.8 + Math.random(),
+          repeat: -1,
+          yoyo: true,
+          ease: 'sine.inOut',
+        });
+        return particle;
+      });
+      particlesByCard.set(card, particles);
+    };
+
+    const resetCard = (card) => {
+      clearParticles(card);
+      gsap.to(card, {
+        '--glow-intensity': 0,
+        '--magic-scale': 1,
+        '--magic-tilt-x': '0deg',
+        '--magic-tilt-y': '0deg',
+        '--magic-magnet-x': '0px',
+        '--magic-magnet-y': '0px',
+        duration: 0.45,
+        ease: 'power3.out',
+      });
+    };
+
+    const handlePointerOver = (event) => {
+      const card = getCard(event.target);
+      if (!card || card.contains(event.relatedTarget)) return;
+      createParticles(card);
+      gsap.to(card, {
+        '--glow-intensity': 1,
+        '--magic-scale': 1.035,
+        duration: 0.35,
+        ease: 'power2.out',
+      });
+    };
+
+    const handlePointerMove = (event) => {
+      const card = getCard(event.target);
+      if (!card) return;
+
+      const rect = card.getBoundingClientRect();
+      const x = event.clientX - rect.left;
+      const y = event.clientY - rect.top;
+      const xPercent = (x / rect.width) * 100;
+      const yPercent = (y / rect.height) * 100;
+      const rotateX = ((y - rect.height / 2) / (rect.height / 2)) * -4;
+      const rotateY = ((x - rect.width / 2) / (rect.width / 2)) * 4;
+      const magnetX = (x - rect.width / 2) * 0.018;
+      const magnetY = (y - rect.height / 2) * 0.018;
+
+      gsap.to(card, {
+        '--glow-x': `${xPercent}%`,
+        '--glow-y': `${yPercent}%`,
+        '--magic-tilt-x': `${rotateX}deg`,
+        '--magic-tilt-y': `${rotateY}deg`,
+        '--magic-magnet-x': `${magnetX}px`,
+        '--magic-magnet-y': `${magnetY}px`,
+        duration: 0.16,
+        ease: 'power2.out',
+      });
+    };
+
+    const handlePointerOut = (event) => {
+      const card = getCard(event.target);
+      if (!card || card.contains(event.relatedTarget)) return;
+      resetCard(card);
+    };
+
+    const handleClick = (event) => {
+      const card = getCard(event.target);
+      if (!card) return;
+
+      const rect = card.getBoundingClientRect();
+      const x = event.clientX - rect.left;
+      const y = event.clientY - rect.top;
+      const maxDistance = Math.max(
+        Math.hypot(x, y),
+        Math.hypot(x - rect.width, y),
+        Math.hypot(x, y - rect.height),
+        Math.hypot(x - rect.width, y - rect.height),
+      );
+      const ripple = document.createElement('span');
+      ripple.className = 'archive-magic-ripple';
+      ripple.style.cssText = `
+        left: ${x - maxDistance}px;
+        top: ${y - maxDistance}px;
+        width: ${maxDistance * 2}px;
+        height: ${maxDistance * 2}px;
+        background: radial-gradient(circle, rgba(${glowColor}, 0.34) 0%, rgba(${glowColor}, 0.16) 34%, transparent 70%);
+      `;
+      card.appendChild(ripple);
+      gsap.fromTo(
+        ripple,
+        { scale: 0, opacity: 1 },
+        { scale: 1, opacity: 0, duration: 0.8, ease: 'power2.out', onComplete: () => ripple.remove() },
+      );
+    };
+
+    root.addEventListener('pointerover', handlePointerOver);
+    root.addEventListener('pointermove', handlePointerMove);
+    root.addEventListener('pointerout', handlePointerOut);
+    root.addEventListener('click', handleClick);
+
+    return () => {
+      root.removeEventListener('pointerover', handlePointerOver);
+      root.removeEventListener('pointermove', handlePointerMove);
+      root.removeEventListener('pointerout', handlePointerOut);
+      root.removeEventListener('click', handleClick);
+      root.querySelectorAll('.archive-work-card').forEach((card) => resetCard(card));
+    };
+  }, []);
+
   return (
     <>
       <div className="site-aurora-bg" aria-hidden="true">
@@ -130,10 +374,11 @@ function App() {
               muted
               loop
               playsInline
-              poster={asset('hero-poster.jpg')}
+              preload="metadata"
+              poster={optimizedAsset('hero-poster.webp')}
               aria-hidden="true"
             >
-              <source src={heroVideo} type="video/mp4" />
+              {loadHeroVideo && <source src={heroVideo} type="video/mp4" />}
             </video>
             <div className="noise-overlay" aria-hidden="true" />
             <div className="hero-shade" />
@@ -181,7 +426,7 @@ function App() {
           <div className="section-inner profile-layout">
             <div className="profile-visual">
               <ProfileCard
-                avatarUrl={asset('brand-extension-2.png')}
+                avatarUrl={optimizedAsset('brand-extension-2.webp')}
                 innerGradient="linear-gradient(145deg, rgba(215,226,234,.14) 0%, rgba(132,216,197,.1) 100%)"
                 behindGlowColor="rgba(132, 216, 197, 0.36)"
               />
@@ -301,10 +546,16 @@ function App() {
 
                   <div className="project-showcase-gallery">
                     <div className="project-gallery-left">
-                      <img src={project.images[0]} alt={`${project.title} 作品图 1`} loading="lazy" />
-                      <img src={project.images[1]} alt={`${project.title} 作品图 2`} loading="lazy" />
+                      <img src={project.images[0]} alt={`${project.title} 作品图 1`} loading="lazy" decoding="async" />
+                      <img src={project.images[1]} alt={`${project.title} 作品图 2`} loading="lazy" decoding="async" />
                     </div>
-                    <img className="project-gallery-main" src={project.images[2]} alt={`${project.title} 主视觉`} loading="lazy" />
+                    <img
+                      className="project-gallery-main"
+                      src={project.images[2]}
+                      alt={`${project.title} 主视觉`}
+                      loading="lazy"
+                      decoding="async"
+                    />
                   </div>
                 </BorderGlow>
               </article>
@@ -317,26 +568,49 @@ function App() {
               <h2>更多视觉归档</h2>
             </div>
 
-            <div className="archive-showcase-flow">
-              {archiveImages.map((image, imageIndex) => (
-                <BorderGlow
-                  className={`archive-work archive-showcase-card ${
-                    imageIndex % 9 === 0 || imageIndex % 9 === 5 ? 'is-large' : ''
-                  }`}
-                  key={image}
-                  edgeSensitivity={0}
-                  glowColor="40 80 80"
-                  backgroundColor="rgba(8, 10, 12, 0.42)"
-                  borderRadius={24}
-                  glowRadius={44}
-                  glowIntensity={2.2}
-                  coneSpread={25}
-                  colors={['#c084fc', '#f472b6', '#38bdf8']}
-                  fillOpacity={0.36}
-                >
-                  <img src={image} alt={`视觉归档作品 ${imageIndex + 1}`} loading="lazy" />
-                </BorderGlow>
-              ))}
+            <div className="archive-studio-layout">
+              <section className="archive-studio-hero">
+                <img src={archiveCover} alt="视觉归档封面" loading="lazy" decoding="async" />
+                <h3>
+                  VISUAL
+                  <br />
+                  SYSTEMS
+                </h3>
+              </section>
+
+              <section className="archive-studio-intro">
+                <div className="archive-studio-notes">
+                  {archiveCategories.slice(0, 3).map((category, categoryIndex) => (
+                    <article key={category.folder}>
+                      <strong>{String(categoryIndex + 1).padStart(2, '0')}</strong>
+                      <p>{category.subtitle}</p>
+                    </article>
+                  ))}
+                  <article className="archive-studio-note-action">
+                    <span>Read More →</span>
+                    <p>贯穿品牌全生命周期，实现产品、视觉与活动符号的无缝沉淀。</p>
+                  </article>
+                </div>
+
+                <div className="archive-studio-about">
+                  <h3>视界重构</h3>
+                  <p>设计不止于交付。我们通过产品包装、品牌物料、电商活动及数字化页面，构建高度一致的系统化视觉。</p>
+                  <img src={archiveCategories[1].images[0]} alt="品牌视觉归档" loading="lazy" decoding="async" />
+                </div>
+              </section>
+
+              <section className="archive-studio-featured" ref={archiveMagicRef}>
+                <div className="archive-work-masonry">
+                  {archiveDisplayImages.map((image, imageIndex) => (
+                    <figure
+                      className={`archive-work-card${imageIndex % 7 === 0 ? ' archive-work-card-large' : ''}`}
+                      key={image}
+                    >
+                      <img src={image} alt="视觉归档作品" loading="lazy" decoding="async" />
+                    </figure>
+                  ))}
+                </div>
+              </section>
             </div>
           </div>
         </section>
@@ -361,9 +635,9 @@ function App() {
           </div>
         </section>
 
-        <section className="contact-section section-fill" id="contact">
-          <video className="contact-video" autoPlay muted loop playsInline aria-hidden="true">
-            <source src={contactVideo} type="video/mp4" />
+        <section className="contact-section section-fill" id="contact" ref={contactRef}>
+          <video className="contact-video" autoPlay muted loop playsInline preload="metadata" aria-hidden="true">
+            {loadContactVideo && <source src={contactVideo} type="video/mp4" />}
           </video>
           <div className="contact-video-overlay" aria-hidden="true" />
 

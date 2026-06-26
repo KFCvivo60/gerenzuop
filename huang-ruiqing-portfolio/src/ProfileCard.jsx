@@ -111,12 +111,12 @@ function ProfileCard({
             <div className="pc-shine" />
             <div className="pc-glare" />
             <div className="pc-content pc-avatar-content">
-              <img className="avatar" src={avatarUrl} alt={`${name} 作品视觉`} loading="lazy" />
+              <img className="avatar" src={avatarUrl} alt={`${name} 作品视觉`} loading="lazy" decoding="async" />
               {showUserInfo && (
                 <div className="pc-user-info">
                   <div className="pc-user-details">
                     <div className="pc-mini-avatar">
-                      <img src={miniAvatarUrl || avatarUrl} alt={`${name} mini avatar`} loading="lazy" />
+                      <img src={miniAvatarUrl || avatarUrl} alt={`${name} mini avatar`} loading="lazy" decoding="async" />
                     </div>
                     <div className="pc-user-text">
                       <div className="pc-handle">@{handle}</div>

@@ -116,7 +116,9 @@ export default function Aurora(props) {
     const renderer = new Renderer({
       alpha: true,
       premultipliedAlpha: true,
-      antialias: true,
+      antialias: false,
+      dpr: Math.min(window.devicePixelRatio || 1, 1.35),
+      powerPreference: 'low-power',
     });
     const gl = renderer.gl;
     gl.clearColor(0, 0, 0, 0);
@@ -135,6 +137,12 @@ export default function Aurora(props) {
       }
     }
     window.addEventListener('resize', resize);
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let pageVisible = !document.hidden;
+    const handleVisibilityChange = () => {
+      pageVisible = !document.hidden;
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
 
     const geometry = new Triangle(gl);
     if (geometry.attributes.uv) {
@@ -162,18 +170,18 @@ export default function Aurora(props) {
     ctn.appendChild(gl.canvas);
 
     let animateId = 0;
+    let lastRender = 0;
+    const frameInterval = 1000 / 30;
     const update = (t) => {
       animateId = requestAnimationFrame(update);
+      if (!pageVisible || (t - lastRender < frameInterval && !reducedMotion.matches)) return;
+      lastRender = t;
       const { time = t * 0.01, speed = 1.0 } = propsRef.current;
       program.uniforms.uTime.value = time * speed * 0.1;
       program.uniforms.uAmplitude.value = propsRef.current.amplitude ?? amplitude;
       program.uniforms.uBlend.value = propsRef.current.blend ?? blend;
-      const stops = propsRef.current.colorStops ?? colorStops;
-      program.uniforms.uColorStops.value = stops.map((hex) => {
-        const c = new Color(hex);
-        return [c.r, c.g, c.b];
-      });
       renderer.render({ scene: mesh });
+      if (reducedMotion.matches) cancelAnimationFrame(animateId);
     };
     animateId = requestAnimationFrame(update);
 
@@ -182,6 +190,7 @@ export default function Aurora(props) {
     return () => {
       cancelAnimationFrame(animateId);
       window.removeEventListener('resize', resize);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
       if (ctn && gl.canvas.parentNode === ctn) {
         ctn.removeChild(gl.canvas);
       }
